@@ -1,0 +1,102 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  passwordHash String
+  role         UserRole @default(CLIENT)
+  clientId     String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  email        String?
+  client       Client?  @relation(fields: [clientId], references: [id], onDelete: Cascade)
+}
+
+model Client {
+  id        String    @id @default(cuid())
+  name      String
+  website   String?
+  phone     String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  email     String?
+  package   Package?
+  tickets   Ticket[]
+  timeLogs  TimeLog[]
+  users     User[]
+}
+
+model Package {
+  id           String        @id @default(cuid())
+  clientId     String        @unique
+  name         String        @default("Support Package")
+  totalMinutes Int
+  status       PackageStatus @default(ACTIVE)
+  expiresAt    DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  client       Client        @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  timeLogs     TimeLog[]
+}
+
+model Ticket {
+  id          String       @id @default(cuid())
+  clientId    String
+  title       String
+  description String
+  status      TicketStatus @default(PENDING)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  client      Client       @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  timeLogs    TimeLog[]
+}
+
+model TimeLog {
+  id              String   @id @default(cuid())
+  clientId        String
+  packageId       String
+  ticketId        String?
+  title           String
+  description     String?
+  durationMinutes Int
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  client          Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  package         Package  @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  ticket          Ticket?  @relation(fields: [ticketId], references: [id])
+}
+
+model AppSettings {
+  id                      String    @id @default(cuid())
+  theme                   ThemeMode @default(LIGHT)
+  ticketNotificationEmail String?
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
+}
+
+enum UserRole {
+  ADMIN
+  CLIENT
+}
+
+enum PackageStatus {
+  ACTIVE
+  EXPIRED
+  PAUSED
+}
+
+enum TicketStatus {
+  PENDING
+  COMPLETED
+}
+
+enum ThemeMode {
+  LIGHT
+  DARK
+}
